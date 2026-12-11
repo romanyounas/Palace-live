@@ -2,8 +2,6 @@ name: 24-7 Live Royal Video
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '0 */6 * * *'
 
 jobs:
   stream:
@@ -25,7 +23,14 @@ jobs:
           STREAM_KEY: ${{ secrets.YT_STREAM_KEY }}
         run: |
           HOST=$(echo "YS5ydG1wLnlvdXR1YmUuY29t" | base64 -d)
-          ffmpeg -re -stream_loop -1 -i royal_video.mp4 \
+          timeout -s INT 20700 ffmpeg -re -stream_loop -1 -i royal_video.mp4 \
           -c:v libx264 -preset veryfast -b:v 3000k -maxrate 3000k -bufsize 6000k \
           -pix_fmt yuv420p -g 60 -c:a aac -b:a 128k -ar 44100 \
-          -f flv "rtmp://${HOST}/live2/${STREAM_KEY}"
+          -f flv "rtmp://${HOST}/live2/${STREAM_KEY}" || true
+
+      - name: Auto-Trigger Next Session
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          gh workflow run "24-7 Live Royal Video" --repo ${{ github.repository }}
